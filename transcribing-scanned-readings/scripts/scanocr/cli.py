@@ -146,7 +146,7 @@ def cmd_typeset(a):
     log(f"Typesetting {src.name} in style {st.name} ...")
     try:
         pages, problems = typeset(src, out, Meta(v["title"], v["author"], v["citation"], v["footer"]),
-                                  serif, sans, style=st)
+                                  serif, sans, style=st, book=getattr(a, "book", False))
     except ValueError as e:
         raise SystemExit(str(e))
     res.update(status="done", pages=pages, problems=problems, missing=missing)
@@ -402,6 +402,8 @@ def parser():
         p.add_argument(f"--{k}", metavar="TEXT", help=f"the {k} (default: found by meta)")
     p.add_argument("--text-font", metavar="FAMILY", help="a font on this computer instead of the style's")
     p.add_argument("--heading-font", metavar="FAMILY")
+    p.add_argument("--book", action="store_true",
+                   help="a whole book: each # heading is a chapter (starts a page, gives the running head)")
     meta_args(p)
 
     p = cmd("styles", "list typesetting presets and gallery styles; render a gallery; save a style", cmd_styles)
