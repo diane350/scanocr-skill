@@ -608,7 +608,8 @@ def prepare(sources, workdir, resume=None):
     carried = {}
     if resume:
         with zipfile.ZipFile(resume) as z:
-            carried = {n: z.read(n).decode('utf-8') for n in z.namelist() if n.endswith('.md')}
+            # packed as bytes (CRLF on Windows); written back in text mode, so CRLF would double
+            carried = {n: z.read(n).decode('utf-8').replace('\r\n', '\n') for n in z.namelist() if n.endswith('.md')}
     rendered = _render([os.path.abspath(s) for s in sources], pages_dir)
     counts = {s: 0 for s in STATUSES}
     last_note = None
@@ -636,7 +637,7 @@ def prepare(sources, workdir, resume=None):
           ', '.join(f'{n} {s}' for s, n in counts.items() if n))
     if counts['todo'] == len(rendered) and any(pdf_page is not None for _, pdf_page in rendered):
         print('The PDF has no text layer, so every page is empty. For drafts to proofread, add one '
-              'on your computer first: python -m scanocr.transcribe ocr <scan.pdf> (Google Cloud Vision).')
+              'on your computer first: scanocr ocr <scan.pdf> (offline: Indra OCR + Tesseract through ingest.py).')
     return len(rendered)
 
 

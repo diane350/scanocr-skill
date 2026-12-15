@@ -24,7 +24,7 @@ import pymupdf
 from .build import build
 from .pages import TYPED, apply_fixes, load_pages, page_path, parse_page, prepare
 from .text import number_value
-from .vision_auth import CONFIG, write_private
+from ..settings import CONFIG, write_private
 
 DEFAULT_MODEL = 'claude-sonnet-5-5'
 # $ per million tokens in / out at list prices when written (Gemini: the paid tier; its free tier

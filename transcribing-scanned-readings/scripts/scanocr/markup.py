@@ -96,3 +96,30 @@ def check_notes(md):
                 where = f' (a title\'s note: write the title as # Title[^{label}])'
             problems.append(f'note [^{label}] has no marker{where}')
     return problems
+
+
+def check_order(md):
+    """Note markers and page marks out of step, as problems: a numbered marker that is not the
+    one after the last (1, 2, 4: is 3 missing or misread?) unless the count starts again at 1
+    (a new chapter), and a page mark {n} that is not the page after the last one."""
+    from .transcribe.text import number_value
+    problems = []
+    body = '\n'.join(l for l in md.splitlines() if not NOTE_DEF_RE.match(l))
+    last = None
+    for label in dict.fromkeys(NOTE_REF_RE.findall(body)):
+        if not label.isdigit():
+            continue
+        n = int(label)
+        if last is not None and n != last + 1 and n != 1:
+            problems.append(f'marker [^{label}] comes after [^{last}]: '
+                            + (f'[^{last + 1}] missing or misread?' if n > last + 1 else 'out of order'))
+        last = n
+    prev = None
+    for label in PAGE_MARK_RE.findall(md):
+        v = number_value(label)
+        if v and prev and v[1] == prev[1][1] and v[0] != prev[1][0] + 1:
+            problems.append(f'page mark {{{label}}} follows {{{prev[0]}}}: '
+                            + ('pages missing?' if v[0] > prev[1][0] + 1 else 'out of order'))
+        if v:
+            prev = (label, v)
+    return problems

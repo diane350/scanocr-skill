@@ -4,9 +4,14 @@ import sys
 from . import __doc__ as DOC
 from .build import build
 from .pages import fix, pack, prepare, status, zoom
-from . import vision_auth
 from .auto import DEFAULT_MODEL, run as auto
-from .vision import ocr
+
+
+def _ocr(a):
+    from ..offline import ocr, quality_table
+    report = ocr(a.pdf, a.output, a.pages, force=a.force, dry_run=a.dry_run)
+    if report.get('quality'):
+        print('\n'.join(quality_table(report)))
 
 
 def main(argv=None):
@@ -39,17 +44,13 @@ def main(argv=None):
     k.add_argument('workdir')
     k.add_argument('zip')
     k.set_defaults(run=lambda a: pack(a.workdir, a.zip))
-    o = sub.add_parser('ocr', help='Google Cloud Vision OCR: a copy of a scan with a text layer (run on your computer)')
+    o = sub.add_parser('ocr', help='offline OCR (ingest.py: Indra + Tesseract): a copy of a scan with a text layer')
     o.add_argument('pdf')
     o.add_argument('-o', '--output', help='default: <pdf>_ocr.pdf')
     o.add_argument('--pages', help='e.g. 1-3,7 (1-based)')
-    o.add_argument('--lang', default='en', help='comma-separated language hints')
-    o.add_argument('--limit', type=int, default=900, help='stop before this many units a month')
-    o.add_argument('--dry-run', action='store_true', help='show what would be sent, send nothing')
-    o.add_argument('--force', action='store_true', help='go past --limit')
-    o.add_argument('--sign-in', metavar='CLIENT_JSON', help='sign in to Google with a Desktop-app OAuth client first')
-    o.set_defaults(run=lambda a: (a.sign_in and vision_auth.sign_in(a.sign_in)) or
-                   ocr(a.pdf, a.output, a.pages, a.lang, a.limit, a.dry_run, a.force))
+    o.add_argument('--dry-run', action='store_true', help='show what would run, run nothing')
+    o.add_argument('--force', action='store_true', help='OCR even if the PDF already has a good text layer')
+    o.set_defaults(run=lambda a: _ocr(a))
     t = sub.add_parser('auto', help='proofread an OCR\'d scan\'s drafts with Claude through the API and build the .md '
                                     '(optional; needs an API key)')
     t.add_argument('pdf', help='a PDF with a text layer, e.g. from ocr')
